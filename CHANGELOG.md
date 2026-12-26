@@ -16,7 +16,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - (placeholder)
 
 - **Fixed**
-  - (placeholder)
+  - Reject invalid provider and model pricing, SLOs, cache TTLs, retention,
+    token limits and non-finite priorities. Invalid usage, overflowing costs
+    and invalid adapter estimates now raise a RangeError before ranking (#23).
+    Free requests and zero usage remain valid.
 
 - **Security**
   - (placeholder)

@@ -467,3 +467,113 @@ function modelDescriptor(
     supportedDataClasses: ["public", "internal"] as const,
   };
 }
+
+describe("provider numeric contracts", () => {
+  const prices = [
+    "requestUsd", "inputTokenUsdPerMillion", "outputTokenUsdPerMillion",
+    "audioInputUsdPerMinute", "audioOutputUsdPerMinute", "characterUsdPerMillion",
+  ] as const;
+
+  it.each(prices)("rejects invalid %s on providers, models and direct estimates", (key) => {
+    for (const value of [-1, NaN, Infinity, -Infinity, "1", null]) {
+      const pricing = { [key]: value };
+      const provider = baseDescriptor({ pricing });
+      const model = baseDescriptor({ models: [{ ...modelDescriptor("fast"), pricing }] });
+      expect(() => defineAiProviderDescriptor(provider)).toThrow(RangeError);
+      expect(() => defineAiProviderDescriptor(model)).toThrow(RangeError);
+      expect(() => estimateAiProviderCostUsd(model, "fast", {})).toThrow(RangeError);
+    }
+  });
+
+  it("checks policy values at both descriptor levels", () => {
+    const descriptor = baseDescriptor();
+    for (const policy of [
+      { slo: { timeoutMs: 0 } },
+      { slo: { timeoutMs: Infinity } },
+      { slo: { timeoutMs: 50, p50LatencyMs: -1 } },
+      { slo: { timeoutMs: 50, p95LatencyMs: NaN } },
+      { slo: { timeoutMs: 50, p50LatencyMs: 20, p95LatencyMs: 10 } },
+      { slo: { timeoutMs: 50, availabilityTarget: 1.01 } },
+      { slo: { timeoutMs: 50, availabilityTarget: -1 } },
+      { cache: { cacheable: true, defaultTtlSeconds: -1 } },
+      { cache: { cacheable: true, defaultTtlSeconds: Infinity } },
+      { privacy: { ...descriptor.privacy, retentionDays: -1 } },
+      { privacy: { ...descriptor.privacy, retentionDays: NaN } },
+    ]) {
+      expect(() => defineAiProviderDescriptor(baseDescriptor(policy))).toThrow(RangeError);
+      expect(() => defineAiProviderDescriptor(baseDescriptor({
+        models: [{ ...modelDescriptor("fast"), ...policy }],
+      }))).toThrow(RangeError);
+    }
+    expect(() => defineAiProviderDescriptor(baseDescriptor({ priority: NaN }))).toThrow(RangeError);
+  });
+
+  it("validates positive model limits independently", () => {
+    for (const limits of [
+      { contextWindowTokens: 0 }, { outputTokenLimit: -1 },
+      { outputTokenLimit: 1.1 }, { contextWindowTokens: Infinity },
+    ]) {
+      expect(() => defineAiProviderDescriptor(baseDescriptor({
+        models: [{ ...modelDescriptor("fast"), ...limits }],
+      }))).toThrow(RangeError);
+    }
+  });
+
+  it("allows zero prices and usage, fractional audio, and zero policy values", () => {
+    const descriptor = defineAiProviderDescriptor(baseDescriptor({
+      priority: -1,
+      pricing: { requestUsd: 0, audioInputUsdPerMinute: 0.6 },
+      slo: { timeoutMs: 1, p50LatencyMs: 0, p95LatencyMs: 0.5, availabilityTarget: 0 },
+      cache: { cacheable: false, defaultTtlSeconds: 0 },
+      models: [{ ...modelDescriptor("fast"), contextWindowTokens: 1, outputTokenLimit: 2 }],
+    }));
+    expect(estimateAiProviderCostUsd(descriptor, undefined, { requests: 1, inputTokens: 0 })).toBe(0);
+    expect(estimateAiProviderCostUsd(descriptor, "fast", { audioInputSeconds: 0.5 })).toBe(0.005);
+    expect(estimateAiProviderCostUsd(descriptor, "fast", undefined)).toBeUndefined();
+  });
+
+  it("rejects invalid usage even when the price is zero or unknown", () => {
+    for (const key of ["requests", "inputTokens", "outputTokens", "characters"]) {
+      for (const value of [-1, 0.25, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, "1", null]) {
+        expect(() => estimateAiProviderCostUsd(baseDescriptor(), undefined, { [key]: value }))
+          .toThrow(RangeError);
+      }
+    }
+    for (const key of ["audioInputSeconds", "audioOutputSeconds"]) {
+      for (const value of [-1, NaN, Infinity]) {
+        expect(() => estimateAiProviderCostUsd(baseDescriptor({ pricing: undefined }), undefined, { [key]: value }))
+          .toThrow(RangeError);
+      }
+    }
+  });
+
+  it("prevents arithmetic overflow without overflowing a finite cost during rounding", () => {
+    const descriptor = baseDescriptor({ pricing: { requestUsd: Number.MAX_VALUE } });
+    expect(() => estimateAiProviderCostUsd(descriptor, undefined, { requests: 2 })).toThrow(RangeError);
+    expect(estimateAiProviderCostUsd(descriptor, undefined, { requests: 1 })).toBe(Number.MAX_VALUE);
+  });
+
+  it("rejects invalid adapter estimates and usage before ranking candidates", () => {
+    const fake = createFakeAiProviderAdapter();
+    const other = createFakeAiProviderAdapter({ descriptor: baseDescriptor({ providerId: "other-ai" }) });
+    const configs = { "fake-dev": resolveConfig("fake-dev", "true"), "other-ai": resolveConfig("other-ai", "true") };
+    for (const estimatedCostUsd of [-1, Infinity, NaN, 0]) {
+      const adapter = {
+        ...fake,
+        canHandle: () => ({
+          ...fake.canHandle(request, configs["fake-dev"]),
+          estimatedCostUsd,
+        }),
+      };
+      const registry = createAiProviderRegistry([adapter, other]);
+      if (estimatedCostUsd === 0) {
+        expect(registry.selectFirstCapable(request, configs)?.estimatedCostUsd).toBe(0);
+        expect(() => createAiProviderRegistry([adapter]).findCapable({
+          ...request, estimatedUsage: { requests: -1 },
+        }, configs)).toThrow(RangeError);
+      } else {
+        expect(() => registry.findCapable(request, configs)).toThrow(RangeError);
+      }
+    }
+  });
+});
