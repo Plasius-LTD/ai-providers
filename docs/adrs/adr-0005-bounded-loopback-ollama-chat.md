@@ -1,6 +1,6 @@
 # ADR0005: Optional bounded loopback Ollama chat transport
 
-Status: accepted for source implementation; publication remains blocked by Task46.
+Status: accepted; published and independently qualified in 0.2.0. Host adoption remains separate.
 
 Task55 is a native child of package Story2661, related to speech Story2644 under
 Feature2637/Epic2636. Its consuming host inherits the registered disabled remote
@@ -33,8 +33,32 @@ and backend cloud controls. No live provider, model/OS/network configuration or
 inference is changed by this source/test slice. Zero-incremental-cost acceptance
 and actual worker/STT/TTS/moderation remain open.
 
-CONTRIBUTING.md requires publish approvals via production protection rules. Task46
-still needs the owner-named approver; source implementation/CI cannot waive this.
-No CD dispatch, staging, token, local publication or private candidate adoption
-before the approved release/registry/provenance/consumer gates. Disable the
-consuming remote feature before rollback; no alternate host or paid fallback.
+CONTRIBUTING.md requires publish approvals via production protection rules. The
+owner selected zephod111r; production now requires that reviewer, admits only
+main, and disables administrator bypass. Self-review is allowed for the sole
+owner to approve an owner-initiated run. The owner manually approved each actual
+production stage; the agent did not approve in their name. This does not close
+Task23's separate scope. See the release evidence and qualification outcome.
+
+
+## Published qualification (26 December 2026)
+
+Normal main/cd.yml/production OIDC published 0.2.0 at
+ecc8834b979871c1a1161cae501942db3ee7d5e3 after exact-main CI51918962915.
+CD51919385661 succeeded after the owner's manual production approval. Current
+owner-authenticated npm binding matched Plasius-LTD/ai-providers / cd.yml /
+production before dispatch. Pipeline-owned preparation PR57 and both protected
+prepare/queue stages also passed with the owner's actual approvals.
+
+The sealed30-file archive and SBOM were independently digest/source-checked.
+Anonymous registry bytes equal the archive; tag/source, SHA512 integrity,
+signed SLSA source/workflow provenance and npm signatures pass (24 signatures,
+10 attestations). Fresh archive and registry installs each pass six native
+ESM/CJS HTTP/abort/input cases, strict NodeNext .mts/.cts with skipLibCheck:false
+and audit0. Separate fresh legacy-root installations load both formats with
+neither optional transport peer installed. No live model was invoked.
+
+[Sanitized evidence](../release-evidence/ollama-chat-0.2.0.json) records exact
+artifact IDs/digests, source/main CI/CD and approval assertions. These transport
+checks do not establish local model placement, moderation, an installed worker,
+physical phone audio or zero incremental cost. Host rollout stays disabled.

@@ -205,13 +205,13 @@ short-lived npm OIDC with provenance, and has no long-lived npm write-token
 fallback. Rollback disables CD; it never rewrites published package history.
 <!-- END PLASIUS RELEASE INTEGRITY -->
 
-## Optional bounded loopback chat (unreleased source)
+## Optional bounded loopback chat (0.2.0)
 
-The new `@plasius/ai-providers/ollama-chat` entry is implemented in source.
-Publication still requires Task46's owner-named production approver and verified
-CI/CD/registry qualification. Do not adopt it from a candidate/file alias.
+The `@plasius/ai-providers/ollama-chat` entry is published and independently
+qualified in `@plasius/ai-providers@0.2.0`. Use the registry release; candidate
+artifacts and repository-source aliases are not supported deployment inputs.
 
-After that release, callers of this optional entry install its declared optional
+Callers of this optional entry install its declared optional
 peers `@plasius/api` >=1.8.0<2 and `@plasius/schema` >=1.5.9<2. Older root users do
 not install/load these peers; existing root APIs and runtime dependencies remain.
 The entry ships native ESM/CJS and separate declaration branches.
@@ -250,3 +250,7 @@ The linked consuming Feature2637 uses registered disabled remote
 `hearthward.family-playtest.enabled`; the host also enforces capabilities and
 speech checking. Disable that feature before rollback. Library tests/temporary
 mock HTTP fixtures do not qualify real inference, audio or mobile open mic.
+
+The [sanitized 0.2.0 release evidence](docs/release-evidence/ollama-chat-0.2.0.json)
+records archive/registry/native HTTP/type and legacy-root checks. It does not
+qualify live inference, worker deployment, mobile audio, moderation or cost.
