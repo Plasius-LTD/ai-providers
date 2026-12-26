@@ -304,6 +304,7 @@ export function createAiProviderRegistry(
       request: AiProviderRequest,
       configs: AiProviderConfigLookup
     ): readonly AiProviderCandidate[] {
+      validateUsage(request.estimatedUsage);
       const candidates: AiProviderCandidate[] = [];
 
       for (const adapter of adapters.values()) {
@@ -314,8 +315,10 @@ export function createAiProviderRegistry(
           continue;
         }
 
+        const adapterCost = readiness.estimatedCostUsd;
+        validateAmount(adapterCost, "estimatedCostUsd");
         const estimatedCostUsd =
-          readiness.estimatedCostUsd ??
+          adapterCost ??
           estimateAiProviderCostUsd(
             adapter.descriptor,
             readiness.selectedModelId,
@@ -624,7 +627,8 @@ export function estimateAiProviderCostUsd(
   modelId: string | undefined,
   usage: AiProviderUsage | undefined
 ): number | undefined {
-  if (!usage) {
+  validateUsage(usage);
+  if (usage === undefined) {
     return undefined;
   }
 
@@ -634,6 +638,7 @@ export function estimateAiProviderCostUsd(
     return undefined;
   }
 
+  validatePricing(pricing);
   const cost =
     priceForUnit(usage.requests, pricing.requestUsd) +
     priceForMillion(usage.inputTokens, pricing.inputTokenUsdPerMillion) +
@@ -642,10 +647,15 @@ export function estimateAiProviderCostUsd(
     priceForMinute(usage.audioOutputSeconds, pricing.audioOutputUsdPerMinute) +
     priceForMillion(usage.characters, pricing.characterUsdPerMillion);
 
+  validateAmount(cost, "estimatedCostUsd");
   return roundUsd(cost);
 }
 
 function validateProviderDescriptor(descriptor: AiProviderDescriptor): void {
+  if (descriptor.priority !== undefined && !Number.isFinite(descriptor.priority)) {
+    throw new RangeError("priority must be finite.");
+  }
+
   if (!PROVIDER_ID_PATTERN.test(descriptor.providerId)) {
     throw new Error("Provider id must be lowercase kebab-case and between 2 and 63 characters.");
   }
@@ -842,6 +852,37 @@ function hasBlockingDiagnostic(
   return diagnostics.some((diagnostic) => diagnostic.severity === "error");
 }
 
+function validateAmount(value: number | undefined, field: string): void {
+  if (value !== undefined && (!Number.isFinite(value) || value < 0)) {
+    throw new RangeError(field + " must be finite and non-negative.");
+  }
+}
+
+function validateCount(value: number | undefined, field: string, minimum = 0): void {
+  if (value !== undefined && (!Number.isSafeInteger(value) || value < minimum)) {
+    throw new RangeError(field + " must be a safe integer of at least " + minimum + ".");
+  }
+}
+
+function validatePricing(pricing: AiProviderPricing): void {
+  validateAmount(pricing.requestUsd, "requestUsd");
+  validateAmount(pricing.inputTokenUsdPerMillion, "inputTokenUsdPerMillion");
+  validateAmount(pricing.outputTokenUsdPerMillion, "outputTokenUsdPerMillion");
+  validateAmount(pricing.audioInputUsdPerMinute, "audioInputUsdPerMinute");
+  validateAmount(pricing.audioOutputUsdPerMinute, "audioOutputUsdPerMinute");
+  validateAmount(pricing.characterUsdPerMillion, "characterUsdPerMillion");
+}
+
+function validateUsage(usage: AiProviderUsage | undefined): void {
+  if (usage === undefined) return;
+  validateCount(usage.requests, "requests");
+  validateCount(usage.inputTokens, "inputTokens");
+  validateCount(usage.outputTokens, "outputTokens");
+  validateCount(usage.characters, "characters");
+  validateAmount(usage.audioInputSeconds, "audioInputSeconds");
+  validateAmount(usage.audioOutputSeconds, "audioOutputSeconds");
+}
+
 function priceForUnit(
   units: number | undefined,
   unitPrice: number | undefined
@@ -864,12 +905,15 @@ function priceForMinute(
 }
 
 function roundUsd(cost: number): number {
-  return Math.round(cost * 1_000_000_000) / 1_000_000_000;
+  const scaled = cost * 1_000_000_000;
+  return Number.isFinite(scaled) ? Math.round(scaled) / 1_000_000_000 : cost;
 }
 
 function normalizeModelDescriptor(
   model: AiProviderModelDescriptor
 ): AiProviderModelDescriptor {
+  validateCount(model.contextWindowTokens, "contextWindowTokens", 1);
+  validateCount(model.outputTokenLimit, "outputTokenLimit", 1);
   return Object.freeze({
     ...model,
     capabilities: freezeArray(model.capabilities),
@@ -885,14 +929,31 @@ function normalizeModelDescriptor(
 }
 
 function normalizePricing(pricing: AiProviderPricing | undefined): AiProviderPricing | undefined {
-  return pricing ? Object.freeze({ ...pricing }) : undefined;
+  if (!pricing) return undefined;
+  validatePricing(pricing);
+  return Object.freeze({ ...pricing });
 }
 
 function normalizeSlo(slo: AiProviderSlo | undefined): AiProviderSlo | undefined {
-  return slo ? Object.freeze({ ...slo }) : undefined;
+  if (!slo) return undefined;
+  if (!Number.isFinite(slo.timeoutMs) || slo.timeoutMs <= 0) {
+    throw new RangeError("timeoutMs must be finite and positive.");
+  }
+  validateAmount(slo.p50LatencyMs, "p50LatencyMs");
+  validateAmount(slo.p95LatencyMs, "p95LatencyMs");
+  if (slo.p50LatencyMs !== undefined && slo.p95LatencyMs !== undefined &&
+      slo.p50LatencyMs > slo.p95LatencyMs) {
+    throw new RangeError("p50LatencyMs cannot exceed p95LatencyMs.");
+  }
+  validateAmount(slo.availabilityTarget, "availabilityTarget");
+  if (slo.availabilityTarget !== undefined && slo.availabilityTarget > 1) {
+    throw new RangeError("availabilityTarget cannot exceed 1.");
+  }
+  return Object.freeze({ ...slo });
 }
 
 function normalizeCachePolicy(policy: AiProviderCachePolicy): AiProviderCachePolicy {
+  validateAmount(policy.defaultTtlSeconds, "defaultTtlSeconds");
   return Object.freeze({
     ...policy,
     keyDimensions: policy.keyDimensions ? freezeArray(policy.keyDimensions) : undefined,
@@ -900,6 +961,7 @@ function normalizeCachePolicy(policy: AiProviderCachePolicy): AiProviderCachePol
 }
 
 function normalizePrivacyPolicy(policy: AiProviderPrivacyPolicy): AiProviderPrivacyPolicy {
+  validateAmount(policy.retentionDays, "retentionDays");
   return Object.freeze({
     ...policy,
     allowedDataClasses: freezeArray(policy.allowedDataClasses),

@@ -88,6 +88,17 @@ Descriptors declare provider capabilities, models, SLOs, pricing, cache eligibil
 
 Cache metadata supports later TTS and semantic-cache layers by exposing key dimensions such as `voiceId` and `normalizedText`; this package does not store generated speech or prompt data.
 
+### Numeric validation
+
+`defineAiProviderDescriptor` checks provider and model policies. Invalid numbers throw a `RangeError` naming the field.
+
+- Prices, audio seconds, cache TTL and retention days must be finite and non-negative. Fractional durations and zero prices are valid.
+- SLO timeouts must be finite and positive. Latencies must be finite and non-negative, with p50 no higher than p95. Availability is a fraction from 0 to 1 inclusive.
+- Context and output token limits must each be positive safe integers. Priority can be any finite number, including negative values.
+- Request, token and character counts must be non-negative safe integers.
+
+`estimateAiProviderCostUsd` validates usage and the selected pricing before arithmetic. Omitted usage or missing pricing still yields `undefined` for valid inputs. Cost overflow throws a `RangeError`. The registry also checks usage when adapters supply their own estimates and rejects negative or non-finite estimates before sorting. Handle these errors at the request boundary before acting on a budget decision.
+
 ## Fake Providers
 
 `createFakeAiProviderAdapter` is intended for router, governance, and eval tests. It can simulate successful providers, unavailable providers, and invocation failures without live provider keys or committed secrets.

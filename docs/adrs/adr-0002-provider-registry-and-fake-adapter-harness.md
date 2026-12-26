@@ -24,3 +24,9 @@ The package will not own secret resolution, live provider SDK clients, persisten
 - Provider credentials remain behind `@plasius/ai-config` redaction and environment controls.
 - Cost-aware routing has a stable metadata source while still allowing provider-specific adapters to evolve independently.
 - TTS cache implementations can reuse descriptor cache dimensions such as `voiceId` and `normalizedText` without coupling cache storage to provider invocation.
+
+## Validation clarification (#23)
+
+Descriptor creation checks numeric policies on both providers and models. Cost estimation also checks usage and pricing for direct callers. The registry rejects invalid adapter estimates before sorting, so a malformed estimate cannot outrank a valid provider. See the [numeric rules](../../README.md#numeric-validation) for accepted ranges and error handling.
+
+The consuming backend evaluates the existing `ai.cost-aware-routing.enabled` flag before adopting cost-aware selection. When enabled, the backend can use the registry's validated cost ordering. When disabled, the backend keeps its existing routing policy. To roll back adoption, disable the flag in the backend and verify that requests use that fallback policy. Package validation always runs when these APIs are called, regardless of flag state. No new flag or capability is required.
