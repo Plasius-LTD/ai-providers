@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- **Added**
+  - (placeholder)
+
+- **Changed**
+  - (placeholder)
+
+- **Fixed**
+  - (placeholder)
+
+- **Security**
+  - (placeholder)
+
+## [0.2.0] - 2026-12-26
+
 - Add optional fixed-loopback/model text-only Ollama transport with strict input,
   bounded actual response reading, whole-operation deadline/abort and admission.
   Optional API/Schema peers keep the root dependency footprint stable.
@@ -286,3 +300,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 [0.1.15]: https://github.com/Plasius-LTD/ai-providers/releases/tag/v0.1.15
 [0.1.16]: https://github.com/Plasius-LTD/ai-providers/releases/tag/v0.1.16
 [0.1.17]: https://github.com/Plasius-LTD/ai-providers/releases/tag/v0.1.17
+[0.2.0]: https://github.com/Plasius-LTD/ai-providers/releases/tag/v0.2.0
