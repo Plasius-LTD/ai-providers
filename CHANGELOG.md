@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Record the verified 0.2.0 loopback transport release, installed-consumer
+  qualification and owner-approved production policy; host rollout remains gated.
+
 - **Added**
   - (placeholder)
 

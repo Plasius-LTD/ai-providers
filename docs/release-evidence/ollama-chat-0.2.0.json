@@ -1,0 +1,69 @@
+{
+  "package": "@plasius/ai-providers",
+  "version": "0.2.0",
+  "source": "ecc8834b979871c1a1161cae501942db3ee7d5e3",
+  "mainCi": 51918962915,
+  "publishRun": 51919385661,
+  "productionDeploymentIds": [
+    8858497977
+  ],
+  "artifacts": [
+    {
+      "id": 17900293061,
+      "name": "plasius-ai-providers-0.2.0.tgz",
+      "digest": "sha256:42d4e480bd4e52b938fc9ed50b1353701ca6452f9d221ee9f8334419379d275f"
+    },
+    {
+      "id": 17900956139,
+      "name": "sbom.cdx.json",
+      "digest": "sha256:187ba9f782f63756c90f13a70078e94dc5559c10b2456cf36244719ab6c7194d"
+    }
+  ],
+  "archiveSha256": "42d4e480bd4e52b938fc9ed50b1353701ca6452f9d221ee9f8334419379d275f",
+  "packedFiles": 30,
+  "registryBytesMatchPipeline": true,
+  "integrity": "sha512-u6lt4e7QaSmWHlbBampnn+4h8Ehe9NymZKaiYissG5H4Yf4LzOI4HyBpoMSSSKWfMiGEv1BhIX6h5rNYPvDhKw==",
+  "sbomComponents": 5,
+  "signedSourceWorkflowProvenance": "passed by npm audit signatures plus decoded source/ref/subject checks",
+  "consumers": {
+    "archive": {
+      "cases": 6,
+      "installedBytesMatchArchive": true,
+      "strictEsmCjsTypes": "passed",
+      "auditVulnerabilities": 0,
+      "browser": "not applicable to Node-only loopback transport",
+      "liveInferenceInvoked": false
+    },
+    "registry": {
+      "cases": 6,
+      "installedBytesMatchArchive": true,
+      "strictEsmCjsTypes": "passed",
+      "auditVulnerabilities": 0,
+      "browser": "not applicable to Node-only loopback transport",
+      "liveInferenceInvoked": false
+    }
+  },
+  "adopted": false,
+  "liveGameAdmitted": false,
+  "legacyRootOnly": {
+    "archive": "passed: ESM/CJS roots load; optional API/Schema peers absent",
+    "registry": "passed: ESM/CJS roots load; optional API/Schema peers absent",
+    "auditVulnerabilities": 0
+  },
+  "registrySignaturesVerified": 24,
+  "registryAttestationsVerified": 10,
+  "tagDereferencesReleaseSource": true,
+  "productionApprovalPolicy": {
+    "reviewer": "zephod111r",
+    "preventSelfReview": false,
+    "adminBypass": false,
+    "branches": [
+      "main"
+    ],
+    "ownerApprovedDeployments": {
+      "51916779868": 2,
+      "51919385661": 1
+    },
+    "agentSubmittedApprovals": false
+  }
+}
