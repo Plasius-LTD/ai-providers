@@ -1,0 +1,1 @@
+{"name":"neutral-loopback-chat-consumer","private":true,"type":"module","dependencies":{"@plasius/ai-providers":"file:./adapter.tgz","@plasius/api":"1.8.0","@plasius/schema":"1.5.9"},"devDependencies":{"@types/node":"26.6.6"}}

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Add optional fixed-loopback/model text-only Ollama transport with strict input,
+  bounded actual response reading, whole-operation deadline/abort and admission.
+  Optional API/Schema peers keep the root dependency footprint stable.
+
 - **Added**
   - (placeholder)
 
