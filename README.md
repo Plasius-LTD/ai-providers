@@ -204,3 +204,49 @@ GitHub-hosted Node.js 24 with pinned npm 11.6.2, uses the protected `production`
 short-lived npm OIDC with provenance, and has no long-lived npm write-token
 fallback. Rollback disables CD; it never rewrites published package history.
 <!-- END PLASIUS RELEASE INTEGRITY -->
+
+## Optional bounded loopback chat (unreleased source)
+
+The new `@plasius/ai-providers/ollama-chat` entry is implemented in source.
+Publication still requires Task46's owner-named production approver and verified
+CI/CD/registry qualification. Do not adopt it from a candidate/file alias.
+
+After that release, callers of this optional entry install its declared optional
+peers `@plasius/api` >=1.8.0<2 and `@plasius/schema` >=1.5.9<2. Older root users do
+not install/load these peers; existing root APIs and runtime dependencies remain.
+The entry ships native ESM/CJS and separate declaration branches.
+
+```ts
+import {createLoopbackOllamaChat} from '@plasius/ai-providers/ollama-chat';
+const chat = createLoopbackOllamaChat({
+  port: 11434,
+  model: 'workshop:small', // Replace with an approved preinstalled canonical model.
+  timeoutMs: 10_000,
+  maxConcurrent: 1,
+  contextTokens: 4096,
+  maxOutputTokens: 128,
+  temperature: 0.3,
+  keepAliveSeconds: 60,
+});
+const result = await chat.chat([{role:'user', content:'Good morning.'}], signal);
+// Feed untrusted result.text through the host's mandatory checker before delivery.
+```
+
+The constructor fixes the model/port and finite resource policy. Calls cannot
+provide URLs, models, commands, credentials, tools, images or downloads. Text
+inputs and actual JSON responses are byte/chunk bounded; one deadline/abort
+covers fetch and decoding. There is no retry/fallback/cache/logging. Unresolved
+fetch ports retain concurrency permits after timeout, so a noncooperative port
+cannot accumulate requests. Errors are fixed and do not expose raw content.
+
+A loopback endpoint does not prove local inference: [Ollama cloud routing](https://docs.ollama.com/cloud)
+can use the local API. Deployment must separately qualify fixed local models and
+backend cloud controls, actual worker/lease capacity, moderation and cost. This
+module neither changes the running server nor provides a public Mac listener.
+See the [contract](docs/design/loopback-ollama-chat.md) for exact bounds and
+[qualification requirements](docs/tdrs/0005-ollama-chat-qualification.md).
+
+The linked consuming Feature2637 uses registered disabled remote
+`hearthward.family-playtest.enabled`; the host also enforces capabilities and
+speech checking. Disable that feature before rollback. Library tests/temporary
+mock HTTP fixtures do not qualify real inference, audio or mobile open mic.

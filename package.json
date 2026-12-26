@@ -24,7 +24,17 @@
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./ollama-chat": {
+      "import": {
+        "types": "./dist/ollama-chat.d.ts",
+        "default": "./dist/ollama-chat.js"
+      },
+      "require": {
+        "types": "./dist/ollama-chat.d.cts",
+        "default": "./dist/ollama-chat.cjs"
+      }
+    }
   },
   "scripts": {
     "build": "tsup",
@@ -75,8 +85,10 @@
     "rimraf": "^6.1.4",
     "tsup": "^9.0.0",
     "typescript": "^6.0.3",
+    "vite": "^8.3.8",
     "vitest": "^5.1.1",
-    "vite": "^8.3.8"
+    "@plasius/api": "1.8.0",
+    "@plasius/schema": "1.5.9"
   },
   "publishConfig": {
     "access": "public"
@@ -97,5 +109,17 @@
   "overrides": {
     "esbuild": "^0.28.1",
     "minimatch": "^11.0.9"
+  },
+  "peerDependencies": {
+    "@plasius/api": ">=1.8.0 <2",
+    "@plasius/schema": ">=1.5.9 <2"
+  },
+  "peerDependenciesMeta": {
+    "@plasius/api": {
+      "optional": true
+    },
+    "@plasius/schema": {
+      "optional": true
+    }
   }
 }
